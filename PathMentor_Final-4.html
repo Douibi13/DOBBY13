@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathMentor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080F;
+  --s1:#0C0D17;--s2:#111220;--s3:#181828;--s4:#1D1F31;
+  --bd:rgba(255,255,255,0.07);--bd2:rgba(255,255,255,0.12);--bd3:rgba(255,255,255,0.18);
+  --p:#7C5CBF;--p2:#9E7FD8;--p3:#BFA8F0;
+  --pG:linear-gradient(135deg,#6A4EB0 0%,#9E7FD8 100%);
+  --pGA:linear-gradient(135deg,rgba(106,78,176,0.14),rgba(158,127,216,0.04));
+  --t:#0AADA8;--t2:#12C8C2;
+  --tG:linear-gradient(135deg,#088E8A 0%,#12C8C2 100%);
+  --tGA:linear-gradient(135deg,rgba(10,173,168,0.09),rgba(18,200,194,0.03));
+  --a:#D4901C;--a2:#F0AE38;
+  --aGA:linear-gradient(135deg,rgba(212,144,28,0.09),rgba(240,174,56,0.03));
+  --g:#3EC97A;--r:#E05555;
+  --tx1:#ECEEF8;--tx2:#8890AA;--tx3:#4E5470;--tx4:#2E3248;
+  --r8:8px;--r12:12px;--r16:16px;--r20:20px;--r28:28px;
+}
+html,body{height:100%;width:100%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden}
+
+/* iPhone frame */
+.phone{width:393px;height:852px;position:relative;flex-shrink:0;background:#151518;border-radius:56px;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.05),0 0 0 2.5px #404048,0 0 0 4.5px #1C1C20,
+  0 60px 150px rgba(0,0,0,0.98),0 0 120px rgba(124,92,191,0.1),
+  inset 0 1.5px 0 rgba(255,255,255,0.12),inset 0 -1px 0 rgba(0,0,0,0.6)}
+.phone::before{content:"";position:absolute;left:-3.5px;top:120px;width:3.5px;height:35px;border-radius:3px 0 0 3px;background:#2A2A30;box-shadow:0 48px 0 #2A2A30,0 88px 0 #2A2A30}
+.phone::after{content:"";position:absolute;right:-3.5px;top:140px;width:3.5px;height:74px;border-radius:0 3px 3px 0;background:#2A2A30}
+.glass{position:absolute;inset:0;border-radius:55px;background:#000;overflow:hidden;display:flex;flex-direction:column}
+
+/* Dynamic Island */
+.di{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:122px;height:35px;background:#000;border-radius:22px;z-index:500;display:flex;align-items:center;justify-content:center;gap:14px}
+.di-cam{width:11px;height:11px;border-radius:50%;background:#0C0C0C;border:1.5px solid #1E1E1E;position:relative}
+.di-cam::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#181818;top:50%;left:50%;transform:translate(-50%,-50%)}
+.di-mic{width:7px;height:7px;border-radius:50%;background:#0C0C0C;border:1px solid #1A1A1A}
+
+/* Status bar */
+.sbar{height:58px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 11px;z-index:200}
+.sbar-t{font-size:15px;font-weight:700;letter-spacing:-0.3px;color:var(--tx1);font-family:'Syne',sans-serif}
+.sbar-r{display:flex;align-items:center;gap:6px}
+.sbar-sig{display:flex;gap:2px;align-items:flex-end}
+.sbar-sig span{width:3px;border-radius:1px;background:var(--tx1)}
+.sbar-bat{width:22px;height:11px;border:1.5px solid rgba(255,255,255,0.4);border-radius:3.5px;position:relative}
+.sbar-bat::before{content:"";position:absolute;right:-4px;top:2.5px;width:3px;height:4.5px;background:rgba(255,255,255,0.35);border-radius:0 2px 2px 0}
+.sbar-bat::after{content:"";position:absolute;inset:1.5px;right:4px;background:var(--g);border-radius:1.5px}
+
+/* Screens engine */
+.screens{flex:1;position:relative;overflow:hidden;min-height:0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;transform:translateX(105%);transition:transform 0.42s cubic-bezier(0.35,0,0.15,1);will-change:transform}
+.screen.active{transform:translateX(0)}
+.screen.exit{transform:translateX(-22%)}
+.scr-body{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-height:0}
+.scr-body::-webkit-scrollbar{display:none}
+.scr-foot{flex-shrink:0;padding:12px 24px 28px;background:linear-gradient(to bottom,transparent,var(--sc-bg,#0C0D17) 38%)}
+
+/* Bottom nav */
+.bnav{flex-shrink:0;background:rgba(5,6,12,0.96);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border-top:1px solid var(--bd);padding:10px 6px 26px;display:flex;justify-content:space-around;display:none}
+.bnav.show{display:flex}
+.bn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:6px 14px;border-radius:12px;transition:all 0.2s}
+.bn:active{background:rgba(255,255,255,0.05)}
+.bn-i{font-size:22px;line-height:1;transition:transform 0.2s}
+.bn-l{font-size:10px;font-weight:600;color:var(--tx3);font-family:'Plus Jakarta Sans',sans-serif;transition:color 0.2s}
+.bn.on .bn-i{transform:scale(1.1)}.bn.on .bn-l{color:var(--p2)}
+
+/* ── BUTTONS ── */
+.btn{width:100%;padding:17px 20px;border-radius:var(--r28);font-family:'Plus Jakarta Sans',sans-serif;font-size:15.5px;font-weight:700;border:none;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden}
+.btn:active{transform:scale(0.974)}
+.btn-primary{background:var(--pG);color:#fff;box-shadow:0 8px 28px rgba(106,78,176,0.38)}
+.btn-primary::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,0.1),transparent);pointer-events:none}
+.btn-primary:active{box-shadow:0 2px 10px rgba(106,78,176,0.25)}
+.btn-secondary{background:rgba(255,255,255,0.05);color:var(--tx2);border:1px solid var(--bd2)}
+.btn-secondary:active{background:rgba(255,255,255,0.08);color:var(--tx1)}
+.btn-gold{background:linear-gradient(135deg,#B87016,#E8A820);color:#fff;box-shadow:0 8px 28px rgba(184,112,22,0.35)}
+.btn-gold:active{box-shadow:0 2px 10px rgba(184,112,22,0.2)}
+
+/* Social auth buttons */
+.btn-google{width:100%;padding:15px 18px;border-radius:var(--r16);background:#fff;border:none;cursor:pointer;display:flex;align-items:center;gap:0;transition:all 0.18s;box-shadow:0 2px 14px rgba(0,0,0,0.28)}
+.btn-google:active{transform:scale(0.975);box-shadow:0 1px 6px rgba(0,0,0,0.2)}
+.btn-apple{width:100%;padding:15px 18px;border-radius:var(--r16);background:#1A1A1A;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;gap:0;transition:all 0.18s}
+.btn-apple:active{transform:scale(0.975);background:#222}
+.btn-linkedin{width:100%;padding:15px 18px;border-radius:var(--r16);background:#0A66C2;border:none;cursor:pointer;display:flex;align-items:center;gap:0;transition:all 0.18s;box-shadow:0 2px 14px rgba(10,102,194,0.3)}
+.btn-linkedin:active{transform:scale(0.975)}
+.btn-social-label{flex:1;text-align:center;font-family:'Plus Jakarta Sans',sans-serif;font-size:14.5px;font-weight:700}
+
+/* ── FIELDS ── */
+.field{margin-bottom:13px}
+.f-lbl{display:block;font-size:10.5px;font-weight:700;color:var(--tx3);letter-spacing:1.3px;margin-bottom:6px}
+.f-wrap{position:relative}
+.f-ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:16px;opacity:0.5;pointer-events:none;z-index:1}
+.f-eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:15px;cursor:pointer;opacity:0.45;transition:opacity 0.2s}
+.f-eye:hover{opacity:0.8}
+.f-inp{width:100%;padding:15px 16px 15px 45px;border-radius:var(--r16);background:var(--s3);border:1.5px solid var(--bd2);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:500;color:var(--tx1);outline:none;transition:all 0.22s;-webkit-appearance:none}
+.f-inp::placeholder{color:var(--tx3)}
+.f-inp:focus{border-color:rgba(158,127,216,0.5);background:rgba(20,22,38,0.95);box-shadow:0 0 0 4px rgba(124,92,191,0.1)}
+.f-ta{resize:none;height:82px;padding-top:14px;line-height:1.55}
+
+/* ── MISC ── */
+.or-div{display:flex;align-items:center;gap:12px;margin:18px 0}
+.or-line{flex:1;height:1px;background:var(--bd2)}
+.or-txt{font-size:11px;font-weight:600;color:var(--tx3)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.8px}
+.tag-p{background:rgba(124,92,191,0.12);color:var(--p2);border:1px solid rgba(158,127,216,0.2)}
+.tag-t{background:rgba(10,173,168,0.1);color:var(--t2);border:1px solid rgba(18,200,194,0.2)}
+.tag-a{background:rgba(212,144,28,0.1);color:var(--a2);border:1px solid rgba(212,144,28,0.2)}
+.tag-g{background:rgba(62,201,122,0.1);color:var(--g);border:1px solid rgba(62,201,122,0.2)}
+.prem-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;background:linear-gradient(135deg,rgba(232,160,32,0.18),rgba(240,174,56,0.08));border:1px solid rgba(232,160,32,0.3);font-size:10px;font-weight:700;color:var(--a2);letter-spacing:0.5px;flex-shrink:0}
+.card{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r16);padding:16px}
+.pg-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.5px;color:var(--tx1);margin-bottom:3px}
+.pg-sub{font-size:13px;color:var(--tx2);line-height:1.5}
+.auth-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-0.8px;color:var(--tx1);margin-bottom:6px;line-height:1.15}
+.auth-sub{font-size:13.5px;color:var(--tx2);line-height:1.58;margin-bottom:0}
+.back-btn{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--tx2);background:none;border:none;cursor:pointer;font-family:inherit;padding:3px 0;transition:color 0.2s;margin-bottom:14px}
+.back-btn:active{opacity:0.55}
+.hdr{padding:66px 24px 16px;border-bottom:1px solid var(--bd);flex-shrink:0}
+.hdr-slim{padding:66px 24px 0;flex-shrink:0}
+.s-dot{display:flex;gap:6px;justify-content:center;margin-bottom:22px}
+.s-dot div{width:7px;height:7px;border-radius:50%;background:var(--bd2);transition:all 0.3s}
+.s-dot div.a{width:22px;border-radius:4px;background:var(--p2)}
+.s-dot div.d{background:rgba(124,92,191,0.4)}
+.prog{display:flex;gap:4px;margin-top:14px}
+.ps{flex:1;height:3px;border-radius:2px;background:var(--bd2)}
+.ps.done{background:var(--p2)}.ps.curr{background:var(--p2);opacity:0.45}
+.step-tag{font-size:10px;font-weight:700;color:var(--p2);letter-spacing:1.5px;margin-bottom:8px}
+.chk-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-bottom:16px}
+.chk{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--bd2);background:var(--s3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all 0.2s}
+.chk.on{background:var(--pG);border-color:transparent}
+.chk.on::after{content:"✓";font-size:11px;color:#fff;font-weight:800}
+.chk-lbl{font-size:13px;color:var(--tx2);line-height:1.5}
+.chk-lbl a{color:var(--p2);font-weight:600;text-decoration:none}
+.foot-link{text-align:center;margin-top:14px;font-size:13px;color:var(--tx2)}
+.foot-link b{color:var(--p2);font-weight:700;cursor:pointer}
+.choice{padding:14px 15px;border-radius:var(--r16);border:1.5px solid var(--bd);background:var(--s2);cursor:pointer;display:flex;align-items:center;gap:12px;transition:all 0.2s;margin-bottom:9px}
+.choice:last-child{margin-bottom:0}
+.choice:active{transform:scale(0.982)}
+.choice.sel{border-color:rgba(158,127,216,0.5);background:rgba(124,92,191,0.09)}
+.cho-ico{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;transition:background 0.2s}
+.choice.sel .cho-ico{background:rgba(124,92,191,0.2)}
+.cho-tit{font-size:13.5px;font-weight:600;color:var(--tx1);margin-bottom:2px}
+.cho-sub{font-size:11.5px;color:var(--tx2);line-height:1.35}
+.cho-radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--bd2);flex-shrink:0;transition:all 0.2s;position:relative}
+.choice.sel .cho-radio{border-color:var(--p2);background:var(--p2)}
+.choice.sel .cho-radio::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;top:50%;left:50%;transform:translate(-50%,-50%)}
+.lvl-item{margin-bottom:18px}
+.lvl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.lvl-name{font-size:13px;font-weight:600;color:var(--tx1)}
+.lvl-badge{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--p2)}
+.lvl-track{height:6px;background:rgba(255,255,255,0.07);border-radius:3px;position:relative;cursor:pointer}
+.lvl-fill{height:100%;border-radius:3px;background:var(--pG);pointer-events:none}
+.lvl-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--p2);border:3px solid var(--s1);box-shadow:0 2px 8px rgba(124,92,191,0.4);pointer-events:none}
+.lvl-lbls{display:flex;justify-content:space-between;margin-top:5px}
+.lvl-lbls span{font-size:9px;color:var(--tx4)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{padding:12px 8px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd);text-align:center}
+.stat-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:3px}
+.stat-lbl{font-size:10px;color:var(--tx3);line-height:1.3}
+.dash-lnk{padding:14px 16px;border-radius:var(--r16);display:flex;align-items:center;gap:13px;cursor:pointer;border:1px solid var(--bd);transition:border-color 0.2s;margin-bottom:9px}
+.dash-lnk:active{transform:scale(0.985)}
+.dash-ico{font-size:24px;flex-shrink:0}
+.dash-body{flex:1}
+.dash-tit{font-size:13.5px;font-weight:700;color:var(--tx1);margin-bottom:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dash-sub{font-size:11.5px;color:var(--tx2)}
+.dash-arr{font-size:18px;color:var(--tx3)}
+.ring-wrap{position:relative;flex-shrink:0}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;background:linear-gradient(135deg,#B8A0F0,#14C8C2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.job-card{padding:15px 16px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd);cursor:pointer;transition:all 0.2s;margin-bottom:10px}
+.job-card:last-child{margin-bottom:0}
+.job-card:active{transform:scale(0.982)}
+.job-card.best{border-color:rgba(62,201,122,0.2);background:rgba(62,201,122,0.025)}
+.job-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.job-name{font-size:14px;font-weight:700;color:var(--tx1)}
+.job-pct{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px}
+.pct-hi{color:var(--g);background:rgba(62,201,122,0.1)}
+.pct-md{color:var(--p2);background:rgba(158,127,216,0.1)}
+.job-desc{font-size:12px;color:var(--tx2);line-height:1.45;margin-bottom:9px}
+.job-tags{display:flex;gap:5px;flex-wrap:wrap}
+.job-tag{font-size:10.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,0.05);color:var(--tx2);font-weight:500}
+.job-card.best .job-tag{background:rgba(62,201,122,0.08);color:var(--g)}
+.gap-card{padding:15px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd);margin-bottom:10px}
+.gap-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.gap-name{font-size:13.5px;font-weight:700;color:var(--tx1)}
+.gap-delta{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+.d-ok{color:var(--g);background:rgba(62,201,122,0.1)}.d-warn{color:var(--a2);background:rgba(212,144,28,0.1)}.d-bad{color:var(--r);background:rgba(224,85,85,0.1)}
+.gap-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.gap-lbl{font-size:10.5px;color:var(--tx2);min-width:54px}
+.gap-track{flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.gap-fill{height:100%;border-radius:3px;width:0%;transition:width 1.1s cubic-bezier(0.4,0,0.2,1) 0.2s}
+.fill-p{background:var(--pG)}.fill-t{background:var(--tG)}
+.gap-pct{font-size:11px;font-weight:700;min-width:28px;text-align:right;font-family:'Syne',sans-serif}
+.gap-legend{display:flex;gap:14px;margin-top:10px;padding-top:9px;border-top:1px solid var(--bd)}
+.gl-i{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tx2)}
+.gl-dot{width:8px;height:8px;border-radius:50%}
+.tl-item{display:flex;gap:13px}
+.tl-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.tl-dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd2);background:var(--s2);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--tx3);flex-shrink:0;z-index:1;transition:all 0.3s}
+.tl-cur .tl-dot{background:var(--pG);border-color:transparent;color:#fff;box-shadow:0 0 0 5px rgba(124,92,191,0.13)}
+.tl-done .tl-dot{background:var(--tG);border-color:transparent;color:#fff}
+.tl-line{width:2px;flex:1;min-height:20px;background:var(--bd);margin:3px 0}
+.tl-done .tl-line{background:rgba(10,173,168,0.25)}
+.tl-cnt{padding-bottom:18px;flex:1}
+.tl-badge{font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:1px;margin-bottom:6px}
+.tl-cur .tl-badge{color:var(--p2)}.tl-done .tl-badge{color:var(--t)}
+.tl-card{padding:13px 15px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd)}
+.tl-cur .tl-card{border-color:rgba(158,127,216,0.25);background:rgba(124,92,191,0.06)}
+.tl-done .tl-card{border-color:rgba(10,173,168,0.14)}
+.tl-ctitle{font-size:13.5px;font-weight:700;color:var(--tx1);margin-bottom:4px}
+.tl-cdesc{font-size:11.5px;color:var(--tx2);line-height:1.5}
+.tl-cta{margin-top:9px;font-size:11.5px;font-weight:700;color:var(--p2);cursor:pointer}
+.cert{padding:13px 14px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color 0.2s;margin-bottom:8px}
+.cert:last-child{margin-bottom:0}
+.cert:active{transform:scale(0.982)}
+.cert:hover{border-color:rgba(158,127,216,0.25)}
+.cert-ico{width:36px;height:36px;border-radius:11px;background:rgba(124,92,191,0.1);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.cert-name{font-size:13px;font-weight:600;color:var(--tx1);margin-bottom:2px}
+.cert-src{font-size:11px;color:var(--tx2)}
+.pf-skill{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.pf-sn{font-size:12.5px;font-weight:500;color:var(--tx1);min-width:100px}
+.pf-st{flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.pf-sf{height:100%;border-radius:3px;width:0%;transition:width 1.3s cubic-bezier(0.4,0,0.2,1) 0.1s}
+.pf-sp{font-size:11px;color:var(--tx2);min-width:32px;text-align:right;font-weight:700;font-family:'Syne',sans-serif}
+.itv-card{padding:16px;border-radius:var(--r16);background:var(--s2);border:1px solid var(--bd);margin-bottom:10px}
+.itv-card:last-child{margin-bottom:0}
+.itv-q{font-size:13px;font-weight:700;color:var(--tx1);margin-bottom:8px;line-height:1.4}
+.itv-hint{font-size:11.5px;color:var(--tx2);line-height:1.5;margin-bottom:10px}
+.itv-tips{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.itv-tip{display:flex;gap:8px;align-items:flex-start}
+.itv-tip-dot{width:5px;height:5px;border-radius:50%;background:var(--p2);margin-top:5px;flex-shrink:0}
+.itv-tip-txt{font-size:11px;color:var(--tx2);line-height:1.45}
+.itv-btn{padding:9px 14px;border-radius:12px;background:rgba(124,92,191,0.08);border:1px solid rgba(158,127,216,0.18);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.itv-btn span{font-size:12px;font-weight:600;color:var(--p2)}
+.itv-btn em{font-size:14px;color:var(--p2);font-style:normal}
+.s-pill{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.sp{padding:7px 13px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all 0.2s;border:1.5px solid var(--bd2);background:var(--s3);color:var(--tx2)}
+.sp.on{background:rgba(124,92,191,0.15);color:var(--p2);border-color:rgba(158,127,216,0.35)}
+.plan-card{border-radius:var(--r16);padding:20px;border:1.5px solid var(--bd2);background:var(--s2)}
+.plan-card.feat{border-color:rgba(212,144,28,0.4);background:linear-gradient(135deg,rgba(212,144,28,0.07),rgba(12,13,23,0.95));position:relative;overflow:hidden}
+.plan-card.feat::before{content:"RECOMMANDÉ";position:absolute;top:14px;right:14px;font-size:9px;font-weight:800;letter-spacing:1.5px;color:#000;background:var(--a2);padding:3px 8px;border-radius:20px}
+.plan-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--tx1);margin-bottom:4px}
+.plan-price{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:var(--tx1);line-height:1;margin-bottom:4px}
+.plan-price span{font-size:14px;font-weight:500;color:var(--tx2)}
+.plan-per{font-size:11px;color:var(--tx3);margin-bottom:14px}
+.plan-feats{display:flex;flex-direction:column;gap:7px}
+.pf-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.pf-row.on{color:var(--tx1)}.pf-row.off{color:var(--tx3)}
+.pf-ico{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0}
+.pf-ico.on{background:rgba(62,201,122,0.15);color:var(--g)}
+.pf-ico.off{background:rgba(78,84,112,0.3);color:var(--tx4)}
+.pf-ico.prem{background:rgba(212,144,28,0.15);color:var(--a2)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.au{animation:fadeUp 0.44s cubic-bezier(0.4,0,0.2,1) both}
+.d1{animation-delay:0.06s}.d2{animation-delay:0.12s}.d3{animation-delay:0.18s}.d4{animation-delay:0.24s}
+
+/* Logo text helper */
+.logo-txt{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-0.8px;color:var(--tx1)}
+.logo-txt em{background:linear-gradient(135deg,#C4A8F4,#9E7FD8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-style:normal}
+</style>
+</head>
+<body>
+<div class="phone"><div class="glass">
+<div class="di"><div class="di-cam"></div><div class="di-mic"></div></div>
+<div class="sbar"><span class="sbar-t">9:41</span><div class="sbar-r"><div class="sbar-sig"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px;opacity:.3"></span></div><span style="font-size:11px;color:var(--tx3)">Wi‑Fi</span><div class="sbar-bat"></div></div></div>
+<div class="screens">
+
+<!-- ══ S1 SPLASH ══════════════════════════════════════════ -->
+<div class="screen active" id="sc1" style="background:radial-gradient(ellipse at 50% -10%,rgba(106,78,176,0.2) 0%,transparent 55%),#07080F">
+  <div class="scr-body">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:80px 32px 48px;text-align:center">
+      <!-- Logo seul -->
+      <div class="logo-txt au" style="font-size:44px;margin-bottom:10px">Path<em>Mentor</em></div>
+      <p class="au d1" style="font-size:13px;font-weight:500;color:var(--tx3);letter-spacing:0.3px;margin-bottom:52px">Ton coach IA d'orientation professionnelle</p>
+      <!-- 3 pilliers -->
+      <div class="au d2" style="display:flex;gap:18px;justify-content:center;margin-bottom:50px">
+        <div style="display:flex;align-items:center;gap:7px"><div style="width:28px;height:28px;border-radius:8px;background:rgba(124,92,191,0.15);border:1px solid rgba(158,127,216,0.2);display:flex;align-items:center;justify-content:center;font-size:13px">🎯</div><span style="font-size:11.5px;color:var(--tx2);font-weight:500">Orientation</span></div>
+        <div style="width:1px;background:var(--bd2);height:20px;align-self:center"></div>
+        <div style="display:flex;align-items:center;gap:7px"><div style="width:28px;height:28px;border-radius:8px;background:rgba(10,173,168,0.12);border:1px solid rgba(18,200,194,0.2);display:flex;align-items:center;justify-content:center;font-size:13px">📊</div><span style="font-size:11.5px;color:var(--tx2);font-weight:500">Compétences</span></div>
+        <div style="width:1px;background:var(--bd2);height:20px;align-self:center"></div>
+        <div style="display:flex;align-items:center;gap:7px"><div style="width:28px;height:28px;border-radius:8px;background:rgba(212,144,28,0.1);border:1px solid rgba(212,144,28,0.2);display:flex;align-items:center;justify-content:center;font-size:13px">🚀</div><span style="font-size:11.5px;color:var(--tx2);font-weight:500">Emploi</span></div>
+      </div>
+      <!-- CTAs -->
+      <div class="au d3" style="width:100%;display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-primary" onclick="go(2)">Créer mon compte</button>
+        <button class="btn btn-secondary" onclick="go(2,true)">Se connecter</button>
+      </div>
+      <!-- Social proof -->
+      <div class="au d4" style="margin-top:28px;display:flex;align-items:center;justify-content:center">
+        <div style="display:flex">
+          <div style="width:24px;height:24px;border-radius:50%;border:2px solid #07080F;background:linear-gradient(135deg,#6A4EB0,#9E7FD8);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;font-family:'Syne',sans-serif">S</div>
+          <div style="width:24px;height:24px;border-radius:50%;border:2px solid #07080F;background:linear-gradient(135deg,#088E8A,#12C8C2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;margin-left:-7px">Y</div>
+          <div style="width:24px;height:24px;border-radius:50%;border:2px solid #07080F;background:linear-gradient(135deg,#A0600E,#E8A020);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;margin-left:-7px">L</div>
+        </div>
+        <span style="font-size:11px;color:var(--tx3);margin-left:10px">+200 étudiants ont trouvé leur voie</span>
+      </div>
+      <p style="font-size:10px;color:var(--tx4);margin-top:18px;line-height:1.5">En créant un compte, tu acceptes nos <span style="color:var(--tx3);cursor:pointer;text-decoration:underline">CGU</span> et notre <span style="color:var(--tx3);cursor:pointer;text-decoration:underline">politique de confidentialité</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S2 AUTH ══════════════════════════════════════════════ -->
+<div class="screen" id="sc2" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr-slim" style="padding-bottom:0">
+    <!-- Logo centré -->
+    <div style="display:flex;align-items:center;justify-content:center;margin-bottom:20px">
+      <span class="logo-txt" style="font-size:22px">Path<em>Mentor</em></span>
+    </div>
+    <!-- Tabs -->
+    <div style="display:flex;border-bottom:1px solid var(--bd)">
+      <button id="tab-login" onclick="switchTab('login')" style="flex:1;padding:12px 0;background:none;border:none;border-bottom:2px solid var(--p2);font-family:inherit;font-size:14px;font-weight:700;color:var(--p2);cursor:pointer;transition:all 0.2s">Se connecter</button>
+      <button id="tab-signup" onclick="switchTab('signup')" style="flex:1;padding:12px 0;background:none;border:none;border-bottom:2px solid transparent;font-family:inherit;font-size:14px;font-weight:700;color:var(--tx3);cursor:pointer;transition:all 0.2s">Créer un compte</button>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="form-login" class="scr-body" style="padding:26px 24px 0">
+    <div style="margin-bottom:24px">
+      <div class="auth-title" id="login-title">Bon retour</div>
+      <p class="auth-sub">Connecte-toi pour continuer ton parcours.</p>
+    </div>
+    <!-- Social -->
+    <div style="display:flex;flex-direction:column;gap:11px;margin-bottom:20px">
+      <button class="btn-google" onclick="socialLogin('google','login')">
+        <svg width="20" height="20" viewBox="0 0 48 48" style="flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span class="btn-social-label" style="color:#1a1a1a">Continuer avec Google</span>
+      </button>
+      <button class="btn-apple" onclick="socialLogin('apple','login')">
+        <svg width="20" height="20" viewBox="0 0 814 1000" style="flex-shrink:0"><path fill="#fff" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.3 269-317.3 70.1 0 128.4 46.4 172.5 46.4 42.1 0 108.6-49.1 187-49.1zm-174.6-51.1c-5.2 23.9-16.7 47.1-33.3 65.7-17.2 19.2-40.4 34.1-64.4 34.1-3.2 0-6.4-.3-9.6-.8 1.3-23.2 12.3-45.7 27.2-63.3 17.4-19.9 45.4-34.4 80.1-35.7z"/></svg>
+        <span class="btn-social-label" style="color:#fff">Continuer avec Apple</span>
+      </button>
+      <button class="btn-linkedin" onclick="socialLogin('linkedin','login')">
+        <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0"><path fill="#fff" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        <span class="btn-social-label" style="color:#fff">Continuer avec LinkedIn</span>
+      </button>
+    </div>
+    <div class="or-div"><div class="or-line"></div><span class="or-txt">ou par email</span><div class="or-line"></div></div>
+    <div class="field"><label class="f-lbl">ADRESSE EMAIL</label><div class="f-wrap"><span class="f-ico">✉️</span><input class="f-inp" type="email" placeholder="ton@email.com"></div></div>
+    <div class="field"><label class="f-lbl">MOT DE PASSE</label><div class="f-wrap"><span class="f-ico">🔐</span><input class="f-inp" type="password" placeholder="••••••••" id="lpwd"><span class="f-eye" onclick="togglePwd('lpwd',this)">👁</span></div></div>
+    <div style="text-align:right;margin:-4px 0 18px"><span style="font-size:12px;color:var(--p2);font-weight:600;cursor:pointer">Mot de passe oublié ?</span></div>
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- SIGNUP -->
+  <div id="form-signup" class="scr-body" style="padding:26px 24px 0;display:none">
+    <div style="margin-bottom:22px">
+      <div class="s-dot"><div class="a"></div><div></div><div></div></div>
+      <div class="auth-title">Crée ton compte</div>
+      <p class="auth-sub">Commence avec un réseau social ou par email.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:11px;margin-bottom:20px">
+      <button class="btn-google" onclick="socialLogin('google','signup')">
+        <svg width="20" height="20" viewBox="0 0 48 48" style="flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span class="btn-social-label" style="color:#1a1a1a">S'inscrire avec Google</span>
+      </button>
+      <button class="btn-apple" onclick="socialLogin('apple','signup')">
+        <svg width="20" height="20" viewBox="0 0 814 1000" style="flex-shrink:0"><path fill="#fff" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.3 269-317.3 70.1 0 128.4 46.4 172.5 46.4 42.1 0 108.6-49.1 187-49.1zm-174.6-51.1c-5.2 23.9-16.7 47.1-33.3 65.7-17.2 19.2-40.4 34.1-64.4 34.1-3.2 0-6.4-.3-9.6-.8 1.3-23.2 12.3-45.7 27.2-63.3 17.4-19.9 45.4-34.4 80.1-35.7z"/></svg>
+        <span class="btn-social-label" style="color:#fff">S'inscrire avec Apple</span>
+      </button>
+      <button class="btn-linkedin" onclick="socialLogin('linkedin','signup')">
+        <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0"><path fill="#fff" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        <span class="btn-social-label" style="color:#fff">S'inscrire avec LinkedIn</span>
+      </button>
+    </div>
+    <div class="or-div"><div class="or-line"></div><span class="or-txt">ou par email</span><div class="or-line"></div></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label class="f-lbl">PRÉNOM</label><div class="f-wrap"><span class="f-ico">👤</span><input class="f-inp" type="text" placeholder="Sarah"></div></div>
+      <div class="field" style="flex:1"><label class="f-lbl">NOM</label><div class="f-wrap"><input class="f-inp" type="text" placeholder="Douibi" style="padding-left:16px"></div></div>
+    </div>
+    <div class="field"><label class="f-lbl">ADRESSE EMAIL</label><div class="f-wrap"><span class="f-ico">✉️</span><input class="f-inp" type="email" placeholder="ton@email.com"></div></div>
+    <div class="field"><label class="f-lbl">MOT DE PASSE</label><div class="f-wrap"><span class="f-ico">🔐</span><input class="f-inp" type="password" placeholder="8 caractères minimum" id="spwd"><span class="f-eye" onclick="togglePwd('spwd',this)">👁</span></div></div>
+    <div class="chk-row" onclick="toggleChk(this)"><div class="chk on"></div><span class="chk-lbl">J'accepte les <a href="#">CGU</a> et la <a href="#">politique de confidentialité</a></span></div>
+    <div style="height:10px"></div>
+  </div>
+
+  <div class="scr-foot">
+    <button class="btn btn-primary" id="auth-btn" onclick="doAuth()">Se connecter →</button>
+  </div>
+</div>
+
+<!-- ══ S3 PROFIL ONBOARDING ═══════════════════════════════ -->
+<div class="screen" id="sc3" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr">
+    <div class="s-dot"><div class="d"></div><div class="a"></div><div></div></div>
+    <div class="step-tag">ÉTAPE 2 / 3 — TON PROFIL</div>
+    <div class="pg-title">Dis-nous qui tu es</div>
+    <p class="pg-sub">Ces infos permettent à l'IA de personnaliser tes recommandations.</p>
+  </div>
+  <div class="scr-body" style="padding:20px 24px 0">
+    <div class="field"><label class="f-lbl">NIVEAU D'ÉTUDES</label><div class="f-wrap"><span class="f-ico">🎓</span><input class="f-inp" type="text" placeholder="Ex : Master 1 Marketing Digital" value="Master 1 — DCX · Digital Campus"></div></div>
+    <div class="field"><label class="f-lbl">FORMATIONS ET EXPÉRIENCES CLÉS</label><div class="f-wrap"><span class="f-ico" style="top:16px;transform:none">📋</span><textarea class="f-inp f-ta">BTS Communication · Stage UX 2 mois · Projet Figma e-commerce</textarea></div></div>
+    <div class="field"><label class="f-lbl">MÉTIER CIBLE</label><div class="f-wrap"><span class="f-ico">🎯</span><input class="f-inp" type="text" value="Chef de projet digital"></div></div>
+    <div class="field"><label class="f-lbl">TON OBJECTIF PROFESSIONNEL</label><div class="f-wrap"><span class="f-ico">🚀</span><input class="f-inp" type="text" value="Trouver une alternance dans le digital"></div></div>
+    <label class="f-lbl">TES COMPÉTENCES ACTUELLES</label>
+    <div class="s-pill">
+      <span class="sp on" onclick="this.classList.toggle('on')">Créativité</span>
+      <span class="sp" onclick="this.classList.toggle('on')">Gestion projet</span>
+      <span class="sp on" onclick="this.classList.toggle('on')">Communication</span>
+      <span class="sp" onclick="this.classList.toggle('on')">Data / Excel</span>
+      <span class="sp on" onclick="this.classList.toggle('on')">Figma / Design</span>
+      <span class="sp" onclick="this.classList.toggle('on')">Marketing SEO</span>
+      <span class="sp" onclick="this.classList.toggle('on')">SQL / Python</span>
+      <span class="sp on" onclick="this.classList.toggle('on')">Organisation</span>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="scr-foot"><button class="btn btn-primary" onclick="go(4)">Continuer →</button></div>
+</div>
+
+<!-- ══ S4 QUESTIONNAIRE COMPÉTENCES ══════════════════════ -->
+<div class="screen" id="sc4" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr">
+    <div class="s-dot"><div class="d"></div><div class="d"></div><div class="a"></div></div>
+    <div class="step-tag">ÉTAPE 3 / 3 — NIVEAU DE COMPÉTENCES</div>
+    <div class="pg-title">Évalue ton niveau</div>
+    <p class="pg-sub">Glisse le curseur pour indiquer ton niveau actuel sur chaque compétence.</p>
+  </div>
+  <div class="scr-body" style="padding:20px 24px 0"><div id="lvl-container"></div><div style="height:16px"></div></div>
+  <div class="scr-foot"><button class="btn btn-primary" onclick="go(5)">Lancer l'analyse IA →</button></div>
+</div>
+
+<!-- ══ S5 TABLEAU DE BORD ═════════════════════════════════ -->
+<div class="screen" id="sc5" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="scr-body">
+    <div style="padding:66px 24px 20px;background:linear-gradient(180deg,rgba(124,92,191,0.08),transparent)">
+      <!-- Barre logo + avatar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <span class="logo-txt" style="font-size:18px">Path<em>Mentor</em></span>
+        <div style="width:40px;height:40px;border-radius:50%;background:var(--pG);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:#fff;border:2px solid rgba(158,127,216,0.28);cursor:pointer;box-shadow:0 4px 16px rgba(106,78,176,0.3)" onclick="go(11)">S</div>
+      </div>
+      <div style="font-size:12px;color:var(--tx3);margin-bottom:3px">Bonjour 👋</div>
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--tx1);letter-spacing:-0.6px;margin-bottom:18px">Sarah Douibi</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" style="color:var(--p2)">89%</div><div class="stat-lbl">Score IA</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--t)">3</div><div class="stat-lbl">Métiers</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--a2)">5</div><div class="stat-lbl">Étapes</div></div>
+      </div>
+    </div>
+    <div style="padding:0 24px">
+      <div style="font-size:13px;font-weight:700;color:var(--tx1);margin:4px 0 12px">Accès rapide</div>
+      <div class="dash-lnk" style="background:var(--pGA);border-color:rgba(158,127,216,0.2)" onclick="go(6)"><span class="dash-ico">🔍</span><div class="dash-body"><div class="dash-tit">Diagnostic IA</div><div class="dash-sub">Analyser mon profil et mes compétences</div></div><span class="dash-arr">›</span></div>
+      <div class="dash-lnk" style="background:var(--tGA);border-color:rgba(18,200,194,0.18)" onclick="go(9)"><span class="dash-ico">✨</span><div class="dash-body"><div class="dash-tit">Métiers recommandés</div><div class="dash-sub">Chef de projet digital · 92% compatible</div></div><span class="dash-arr">›</span></div>
+      <div id="dash-rm" class="dash-lnk" style="background:rgba(212,144,28,0.04);border-color:rgba(212,144,28,0.2)" onclick="go(10)"><span class="dash-ico">🗺️</span><div class="dash-body"><div class="dash-tit">Ma Roadmap <span class="prem-badge">👑 Premium</span></div><div class="dash-sub">Plan personnalisé sur 90 jours</div></div><span class="dash-arr">›</span></div>
+      <div class="dash-lnk" style="background:var(--aGA);border-color:rgba(212,144,28,0.18)" onclick="go(8)"><span class="dash-ico">📊</span><div class="dash-body"><div class="dash-tit">Analyse des écarts</div><div class="dash-sub">Profil actuel vs compétences requises</div></div><span class="dash-arr">›</span></div>
+      <div id="dash-itv" class="dash-lnk" style="background:rgba(212,144,28,0.04);border-color:rgba(212,144,28,0.2)" onclick="go(12)"><span class="dash-ico">🎤</span><div class="dash-body"><div class="dash-tit">Préparer mon entretien <span class="prem-badge">👑 Premium</span></div><div class="dash-sub">Questions personnalisées par l'IA</div></div><span class="dash-arr">›</span></div>
+      <div style="font-size:13px;font-weight:700;color:var(--tx1);margin:18px 0 12px">Certifications recommandées</div>
+      <div class="cert"><div class="cert-ico">🎖️</div><div><div class="cert-name">Google Project Management</div><div class="cert-src">Coursera · 6h · Certificat officiel</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+      <div class="cert"><div class="cert-ico">📊</div><div><div class="cert-name">Google Analytics 4</div><div class="cert-src">Google Skillshop · 4h · Gratuit</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+      <div class="cert"><div class="cert-ico">🎨</div><div><div class="cert-name">Figma — UX Design</div><div class="cert-src">OpenClassrooms · 8h</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+    </div>
+    <div style="height:90px"></div>
+  </div>
+</div>
+
+<!-- ══ S6 DIAGNOSTIC OBJECTIF ══════════════════════════ -->
+<div class="screen" id="sc6" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr">
+    <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+    <div class="prog"><div class="ps done"></div><div class="ps curr"></div><div class="ps"></div></div>
+  </div>
+  <div class="scr-body" style="padding:20px 24px 0">
+    <div class="step-tag">DIAGNOSTIC — ÉTAPE 1 / 3</div>
+    <div class="pg-title" style="margin-bottom:5px">Quel est ton objectif ?</div>
+    <p class="pg-sub" style="margin-bottom:22px">Sélectionne ce qui correspond le mieux à ta situation actuelle</p>
+    <div id="ch-s6">
+      <div class="choice sel" onclick="pick(this,'ch-s6')"><div class="cho-ico">🎯</div><div><div class="cho-tit">Trouver un métier</div><div class="cho-sub">Découvrir les métiers compatibles avec mon profil</div></div><div class="cho-radio"></div></div>
+      <div class="choice" onclick="pick(this,'ch-s6')"><div class="cho-ico">🎓</div><div><div class="cho-tit">Choisir une formation</div><div class="cho-sub">Identifier la formation la plus adaptée</div></div><div class="cho-radio"></div></div>
+      <div class="choice" onclick="pick(this,'ch-s6')"><div class="cho-ico">🔄</div><div><div class="cho-tit">Me réorienter</div><div class="cho-sub">Explorer de nouvelles pistes professionnelles</div></div><div class="cho-radio"></div></div>
+      <div class="choice" onclick="pick(this,'ch-s6')"><div class="cho-ico">✅</div><div><div class="cho-tit">Confirmer mon projet</div><div class="cho-sub">Valider un projet professionnel déjà envisagé</div></div><div class="cho-radio"></div></div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="scr-foot"><button class="btn btn-primary" onclick="go(7)">Continuer →</button></div>
+</div>
+
+<!-- ══ S7 QUESTIONNAIRE DIAG ══════════════════════════ -->
+<div class="screen" id="sc7" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr">
+    <button class="back-btn" onclick="go(6)">← Retour</button>
+    <div class="prog"><div class="ps done"></div><div class="ps done"></div><div class="ps curr"></div></div>
+  </div>
+  <div class="scr-body" style="padding:20px 24px 0">
+    <div class="step-tag">DIAGNOSTIC — ÉTAPE 2 / 3</div>
+    <div class="pg-title" style="margin-bottom:5px">Évalue tes compétences</div>
+    <p class="pg-sub" style="margin-bottom:22px">Glisse le curseur pour préciser ton niveau actuel</p>
+    <div id="diag-sliders"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="scr-foot"><button class="btn btn-primary" onclick="go(8)">Voir mon analyse →</button></div>
+</div>
+
+<!-- ══ S8 ANALYSE ÉCARTS ══════════════════════════════ -->
+<div class="screen" id="sc8" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr-slim" style="padding-bottom:0">
+    <button class="back-btn" onclick="go(7)">← Retour</button>
+    <div style="margin-top:14px;margin-bottom:16px">
+      <div style="margin-bottom:10px"><span class="tag tag-g">✦ ANALYSE COMPLÈTE</span></div>
+      <div class="pg-title">Analyse de tes écarts</div>
+      <p class="pg-sub">Chef de projet digital · Ton niveau vs le niveau requis</p>
+    </div>
+  </div>
+  <div class="scr-body" style="padding:12px 24px 0">
+    <div style="display:flex;gap:8px;margin-bottom:18px">
+      <div class="stat-box" style="flex:1"><div class="stat-val" style="color:var(--p2);font-size:20px">89%</div><div class="stat-lbl">Compatibilité</div></div>
+      <div class="stat-box" style="flex:1"><div class="stat-val" style="color:var(--a2);font-size:20px">2</div><div class="stat-lbl">Écarts majeurs</div></div>
+      <div class="stat-box" style="flex:1"><div class="stat-val" style="color:var(--g);font-size:20px">4</div><div class="stat-lbl">Points forts</div></div>
+    </div>
+    <div id="gap-cards"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div class="scr-foot"><button class="btn btn-primary" onclick="go(9)">Voir mes métiers →</button></div>
+</div>
+
+<!-- ══ S9 MÉTIERS RECOMMANDÉS ════════════════════════ -->
+<div class="screen" id="sc9" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="hdr-slim" style="padding-bottom:0">
+    <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+    <div style="margin-top:14px;margin-bottom:0"><div style="margin-bottom:10px"><span class="tag tag-t">✦ ANALYSE IA TERMINÉE</span></div><div class="pg-title">Métiers recommandés</div><p class="pg-sub" style="margin-bottom:16px">Basés sur ton profil, tes compétences et tes objectifs</p></div>
+  </div>
+  <div class="scr-body" style="padding:0">
+    <div style="margin:16px 24px;padding:18px;border-radius:var(--r16);background:linear-gradient(135deg,rgba(124,92,191,0.12),rgba(124,92,191,0.03));border:1px solid rgba(158,127,216,0.18);display:flex;align-items:center;gap:16px">
+      <div class="ring-wrap" style="width:78px;height:78px">
+        <svg width="78" height="78" viewBox="0 0 78 78"><defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9E7FD8"/><stop offset="100%" stop-color="#12C8C2"/></linearGradient></defs>
+        <circle cx="39" cy="39" r="33" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="6"/>
+        <circle id="ring-c" cx="39" cy="39" r="33" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="207.3" style="transition:stroke-dashoffset 1.3s cubic-bezier(0.4,0,0.2,1) 0.4s"/></svg>
+        <div class="ring-val" style="font-size:20px">89%</div>
+      </div>
+      <div><div style="font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:1px;margin-bottom:5px">SCORE DE COMPATIBILITÉ</div><div style="font-size:13px;font-weight:600;color:var(--tx1);margin-bottom:9px">Profil digital & créatif fort</div><div style="display:flex;flex-wrap:wrap;gap:5px"><span class="tag tag-p" style="font-size:10px;padding:3px 9px">Créativité 92%</span><span class="tag tag-p" style="font-size:10px;padding:3px 9px">Orga 85%</span><span class="tag tag-p" style="font-size:10px;padding:3px 9px">Tech 78%</span></div></div>
+    </div>
+    <div style="padding:0 24px 0;font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:2px;margin-bottom:10px">MÉTIERS COMPATIBLES</div>
+    <div style="padding:0 24px">
+      <div class="job-card best" onclick="go(10)"><div class="job-top"><div class="job-name">Chef de projet digital</div><span class="job-pct pct-hi">92%</span></div><div class="job-desc">Pilote des projets web, coordonne les équipes techniques et créatives.</div><div class="job-tags"><span class="job-tag">Gestion</span><span class="job-tag">Digital</span><span class="job-tag">Communication</span></div></div>
+      <div class="job-card"><div class="job-top"><div class="job-name">UX Designer</div><span class="job-pct pct-md">86%</span></div><div class="job-desc">Conçoit des expériences utilisateur intuitives et engageantes.</div><div class="job-tags"><span class="job-tag">Design</span><span class="job-tag">Créativité</span><span class="job-tag">Recherche UX</span></div></div>
+      <div class="job-card"><div class="job-top"><div class="job-name">Digital Marketing Manager</div><span class="job-pct pct-md">81%</span></div><div class="job-desc">Pilote la stratégie digitale et les campagnes SEO/SEA.</div><div class="job-tags"><span class="job-tag">SEO</span><span class="job-tag">Analytics</span><span class="job-tag">Contenu</span></div></div>
+      <div class="job-card"><div class="job-top"><div class="job-name">Product Owner</div><span class="job-pct pct-md">76%</span></div><div class="job-desc">Définit la vision produit et fait le lien entre métier et technique.</div><div class="job-tags"><span class="job-tag">Agile</span><span class="job-tag">Produit</span><span class="job-tag">Vision</span></div></div>
+    </div>
+    <div style="height:90px"></div>
+  </div>
+</div>
+
+<!-- ══ S10 ROADMAP ════════════════════════════════════ -->
+<div class="screen" id="sc10" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <!-- FREE VERSION -->
+  <div id="rm-free" style="display:flex;flex-direction:column;height:100%">
+    <div class="hdr-slim" style="padding-bottom:0;flex-shrink:0">
+      <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+      <div style="margin-top:14px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div class="pg-title" style="margin-bottom:0">Ta roadmap</div><span class="prem-badge">👑 Premium</span></div><p class="pg-sub">Chef de projet digital · 90 jours</p></div>
+      <!-- Progress locked -->
+      <div class="card" style="margin-bottom:14px;position:relative;overflow:hidden"><div style="position:absolute;inset:0;background:rgba(12,13,23,0.6);backdrop-filter:blur(3px);border-radius:var(--r16);z-index:2;display:flex;align-items:center;justify-content:center"><span style="font-size:20px">🔒</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><span style="font-size:12px;color:var(--tx2)">Progression globale</span><span style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--t)">0%</span></div><div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"></div><div style="font-size:11px;color:var(--tx3);margin-top:7px">0 action terminée sur 5</div></div>
+    </div>
+    <div class="scr-body" style="padding:0 24px 0">
+      <!-- Step 1 visible -->
+      <div class="tl-item tl-cur" style="margin-bottom:0">
+        <div class="tl-left"><div class="tl-dot">1</div><div class="tl-line"></div></div>
+        <div class="tl-cnt"><div class="tl-badge">📍 APERÇU · SEMAINE 1–2</div><div class="tl-card"><div class="tl-ctitle">Explorer le métier cible</div><div class="tl-cdesc">Lire 3 fiches métiers et regarder 2 témoignages LinkedIn de chefs de projet digital.</div></div></div>
+      </div>
+      <!-- Steps 2–4 blurred -->
+      <div style="position:relative;margin-top:0">
+        <div style="filter:blur(4px);pointer-events:none;user-select:none;opacity:0.45">
+          <div class="tl-item"><div class="tl-left"><div class="tl-dot">2</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">🎓 SEMAINE 3–4</div><div class="tl-card"><div class="tl-ctitle">Compléter une certification</div><div class="tl-cdesc">Google Project Management Certificate — 6h.</div></div></div></div>
+          <div class="tl-item"><div class="tl-left"><div class="tl-dot">3</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">💼 SEMAINE 5–6</div><div class="tl-card"><div class="tl-ctitle">Construire un projet personnel</div><div class="tl-cdesc">Mini-projet de gestion digitale sur Notion.</div></div></div></div>
+          <div class="tl-item"><div class="tl-left"><div class="tl-dot">4</div></div><div class="tl-cnt"><div class="tl-badge">🤝 SEMAINE 7+</div><div class="tl-card"><div class="tl-ctitle">Réseau + Candidatures</div><div class="tl-cdesc">LinkedIn + candidatures ciblées PathMentor.</div></div></div></div>
+        </div>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,transparent 0%,rgba(12,13,23,0.92) 38%)">
+          <div style="background:linear-gradient(135deg,#1A1530,#130E22);border:1px solid rgba(212,144,28,0.3);border-radius:var(--r20);padding:20px;text-align:center">
+            <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,rgba(212,144,28,0.2),rgba(240,174,56,0.08));border:1px solid rgba(232,160,32,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 12px">👑</div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--tx1);margin-bottom:6px">Débloque ta Roadmap complète</div>
+            <p style="font-size:12px;color:var(--tx2);line-height:1.55;margin-bottom:16px">Les 4 étapes, le suivi de progression et les actions personnalisées sont réservés aux membres Premium.</p>
+            <button class="btn btn-gold" onclick="go(13)" style="font-size:14.5px">Voir les offres →</button>
+          </div>
+        </div>
+      </div>
+      <div style="height:28px"></div>
+    </div>
+  </div>
+  <!-- PREMIUM VERSION -->
+  <div id="rm-prem" style="display:none;flex-direction:column;height:100%">
+    <div class="hdr-slim" style="padding-bottom:0;flex-shrink:0">
+      <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+      <div style="margin-top:14px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div class="pg-title" style="margin-bottom:0">Ta roadmap</div><span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;background:rgba(62,201,122,0.12);border:1px solid rgba(62,201,122,0.3);font-size:10px;font-weight:700;color:var(--g)">✓ Premium</span></div><p class="pg-sub">Chef de projet digital · 90 jours</p></div>
+      <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><span style="font-size:12px;color:var(--tx2)">Progression globale</span><span style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--t)">0%</span></div><div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden"><div id="rm-fill" style="height:100%;background:var(--tG);border-radius:2px;width:0%"></div></div><div style="font-size:11px;color:var(--tx3);margin-top:7px">0 action terminée sur 5</div></div>
+      <div style="background:var(--tGA);border:1px solid rgba(10,173,168,0.18);border-radius:var(--r16);padding:13px 15px;margin-bottom:20px;display:flex;align-items:center;gap:12px"><div style="width:38px;height:38px;border-radius:11px;background:rgba(10,173,168,0.14);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">🔍</div><div><div style="font-size:10px;font-weight:700;color:var(--t);letter-spacing:1px;margin-bottom:3px">PROCHAINE ACTION</div><div style="font-size:13px;font-weight:600;color:var(--tx1)">Explorer le métier cible</div></div></div>
+    </div>
+    <div class="scr-body" style="padding:0 24px 28px">
+      <div class="tl-item tl-cur"><div class="tl-left"><div class="tl-dot">1</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">📍 EN COURS · SEMAINE 1–2</div><div class="tl-card"><div class="tl-ctitle">Explorer le métier cible</div><div class="tl-cdesc">Lire 3 fiches métiers et regarder 2 témoignages LinkedIn de chefs de projet digital.</div><div class="tl-cta" onclick="go(12)">Commencer →</div></div></div></div>
+      <div class="tl-item"><div class="tl-left"><div class="tl-dot">2</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">🎓 SEMAINE 3–4</div><div class="tl-card"><div class="tl-ctitle">Compléter une certification</div><div class="tl-cdesc">Google Project Management Certificate sur Coursera — 6h, certificat officiel reconnu.</div></div></div></div>
+      <div class="tl-item"><div class="tl-left"><div class="tl-dot">3</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">💼 SEMAINE 5–6</div><div class="tl-card"><div class="tl-ctitle">Construire un projet personnel</div><div class="tl-cdesc">Créer un mini-projet de gestion digitale fictif et le documenter sur Notion ou GitHub.</div></div></div></div>
+      <div class="tl-item"><div class="tl-left"><div class="tl-dot">4</div><div class="tl-line"></div></div><div class="tl-cnt"><div class="tl-badge">🤝 SEMAINE 7–8</div><div class="tl-card"><div class="tl-ctitle">Activer ton réseau</div><div class="tl-cdesc">Envoyer 5 messages LinkedIn à des professionnels du domaine pour des échanges informels.</div></div></div></div>
+      <div class="tl-item"><div class="tl-left"><div class="tl-dot">5</div></div><div class="tl-cnt"><div class="tl-badge">🚀 SEMAINE 9–12</div><div class="tl-card"><div class="tl-ctitle">Postuler à ton premier stage</div><div class="tl-cdesc">Candidater à 3 offres ciblées avec un CV et une LM personnalisés par PathMentor IA.</div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S11 MON PROFIL ═════════════════════════════════ -->
+<div class="screen" id="sc11" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <div class="scr-body">
+    <div style="padding:66px 24px 22px;background:linear-gradient(180deg,rgba(124,92,191,0.09),transparent)">
+      <div style="width:68px;height:68px;border-radius:50%;background:var(--pG);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;margin-bottom:11px;border:3px solid rgba(158,127,216,0.28)">S</div>
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.5px;color:var(--tx1);margin-bottom:3px">Sarah Douibi</div>
+      <div style="font-size:13px;color:var(--tx2);margin-bottom:18px">Master DCX · Digital Campus Paris</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" style="color:var(--p2)">89%</div><div class="stat-lbl">Score profil</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--t)">3</div><div class="stat-lbl">Métiers</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--a2)">5</div><div class="stat-lbl">Étapes</div></div>
+      </div>
+    </div>
+    <div style="padding:0 24px">
+      <div style="font-size:13px;font-weight:700;color:var(--tx1);margin:16px 0 12px;display:flex;align-items:center;justify-content:space-between">Mes compétences <span style="font-size:11px;color:var(--p2);font-weight:600;cursor:pointer">Modifier</span></div>
+      <div id="pf-skills"></div>
+      <div style="font-size:13px;font-weight:700;color:var(--tx1);margin:18px 0 12px;display:flex;align-items:center;justify-content:space-between">Certifications <span style="font-size:11px;color:var(--p2);font-weight:600;cursor:pointer">Tout voir</span></div>
+      <div class="cert"><div class="cert-ico">🎖️</div><div><div class="cert-name">Google Project Management</div><div class="cert-src">Coursera · 6h · Certificat officiel</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+      <div class="cert"><div class="cert-ico">📊</div><div><div class="cert-name">Google Analytics 4</div><div class="cert-src">Google Skillshop · 4h · Gratuit</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+      <div class="cert"><div class="cert-ico">🎨</div><div><div class="cert-name">Figma — UX Design Basics</div><div class="cert-src">OpenClassrooms · 8h</div></div><span style="font-size:17px;color:var(--tx3);margin-left:auto">›</span></div>
+      <div style="margin-top:24px;margin-bottom:28px">
+        <button onclick="go(1)" style="width:100%;padding:14px;border-radius:var(--r16);background:rgba(224,85,85,0.06);border:1px solid rgba(224,85,85,0.15);font-family:inherit;font-size:14px;font-weight:600;color:rgba(255,120,120,0.7);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">🚪 Se déconnecter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S12 ENTRETIEN ══════════════════════════════════ -->
+<div class="screen" id="sc12" style="--sc-bg:#0C0D17;background:var(--s1)">
+  <!-- FREE -->
+  <div id="itv-free" style="display:flex;flex-direction:column;height:100%">
+    <div class="hdr-slim" style="padding-bottom:0;flex-shrink:0">
+      <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+      <div style="margin-top:14px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><span class="tag tag-a">🎤 ENTRETIEN</span><span class="prem-badge">👑 Premium</span></div><div class="pg-title">Prépare ton entretien</div><p class="pg-sub">Chef de projet digital · Questions IA personnalisées</p></div>
+      <div style="background:var(--aGA);border:1px solid rgba(212,144,28,0.2);border-radius:var(--r16);padding:13px 15px;margin-bottom:16px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;flex-shrink:0">🤖</span><div><div style="font-size:11px;font-weight:700;color:var(--a2);margin-bottom:3px">IA PATHMENTOR</div><div style="font-size:12px;color:var(--tx2);line-height:1.4">Questions générées à partir de ton profil et du métier ciblé.</div></div></div>
+    </div>
+    <div class="scr-body" style="padding:0 24px 0">
+      <div style="font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:1px;margin-bottom:8px">QUESTION 1 / 4 — APERÇU GRATUIT</div>
+      <div class="itv-card"><div class="itv-q">🎯 Pourquoi veux-tu devenir chef de projet digital ?</div><div class="itv-hint">Question d'ouverture. Lie ta réponse à ton parcours DCX et tes expériences concrètes.</div><div class="itv-tips"><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Mentionne ton stage UX de 2 mois et ce que tu en as appris</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Cite ton projet Figma e-commerce comme exemple concret</div></div></div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+      <div style="position:relative;margin-top:10px">
+        <div style="filter:blur(5px);pointer-events:none;user-select:none;opacity:0.45;display:flex;flex-direction:column;gap:10px">
+          <div class="itv-card"><div class="itv-q">💪 Quelles sont tes 3 forces principales ?</div><div class="itv-hints">Scores IA : Créativité 92%, Organisation 85%.</div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+          <div class="itv-card"><div class="itv-q">⚠️ Comment gères-tu les imprévus dans un projet ?</div><div class="itv-hint">Méthode STAR : Situation · Tâche · Action · Résultat.</div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+        </div>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,rgba(12,13,23,0) 0%,rgba(12,13,23,0.92) 36%)">
+          <div style="background:linear-gradient(135deg,#1A1530,#130E22);border:1px solid rgba(212,144,28,0.3);border-radius:var(--r20);padding:20px;text-align:center">
+            <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,rgba(212,144,28,0.2),rgba(240,174,56,0.08));border:1px solid rgba(232,160,32,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 12px">👑</div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--tx1);margin-bottom:6px">Débloque les 3 autres questions</div>
+            <p style="font-size:12px;color:var(--tx2);line-height:1.55;margin-bottom:16px">Accède à toutes les questions personnalisées et l'espace de rédaction de réponses.</p>
+            <button class="btn btn-gold" onclick="go(13)" style="font-size:14.5px">Voir les offres →</button>
+          </div>
+        </div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+  <!-- PREMIUM -->
+  <div id="itv-prem" style="display:none;flex-direction:column;height:100%">
+    <div class="hdr-slim" style="padding-bottom:0;flex-shrink:0">
+      <button class="back-btn" onclick="go(5)">← Tableau de bord</button>
+      <div style="margin-top:14px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><span class="tag tag-a">🎤 ENTRETIEN</span><span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;background:rgba(62,201,122,0.12);border:1px solid rgba(62,201,122,0.3);font-size:10px;font-weight:700;color:var(--g)">✓ Premium</span></div><div class="pg-title">Prépare ton entretien</div><p class="pg-sub">Chef de projet digital · 4 questions personnalisées par l'IA</p></div>
+      <div style="background:var(--aGA);border:1px solid rgba(212,144,28,0.2);border-radius:var(--r16);padding:13px 15px;margin-bottom:16px;display:flex;align-items:center;gap:12px"><span style="font-size:22px;flex-shrink:0">🤖</span><div><div style="font-size:11px;font-weight:700;color:var(--a2);margin-bottom:3px">IA PATHMENTOR</div><div style="font-size:12px;color:var(--tx2);line-height:1.4">Questions générées à partir de ton profil, tes compétences et le métier ciblé.</div></div></div>
+    </div>
+    <div class="scr-body" style="padding:0 24px 28px;display:flex;flex-direction:column;gap:10px">
+      <div class="itv-card"><div class="itv-q">🎯 Pourquoi veux-tu devenir chef de projet digital ?</div><div class="itv-hint">Question d'ouverture classique. Lie ta réponse à ton parcours DCX et tes expériences concrètes.</div><div class="itv-tips"><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Mentionne ton stage UX de 2 mois et ce que tu en as appris</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Cite ton projet Figma e-commerce comme exemple concret</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Exprime ta passion pour la coordination créative et technique</div></div></div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+      <div class="itv-card"><div class="itv-q">💪 Quelles sont tes 3 forces principales ?</div><div class="itv-hint">Appuie-toi sur tes scores IA : Créativité 92%, Organisation 85%, Communication 80%.</div><div class="itv-tips"><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Créativité — illustre avec ton projet Figma e-commerce</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Organisation — ta gestion de projet en formation DCX</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Communication — exemple de présentation client ou équipe</div></div></div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+      <div class="itv-card"><div class="itv-q">⚠️ Comment gères-tu les imprévus dans un projet ?</div><div class="itv-hint">Utilise la méthode STAR : Situation · Tâche · Action · Résultat.</div><div class="itv-tips"><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Décris un imprévu vécu concrètement en stage ou en cours</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Explique ta réaction et les solutions mises en place</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Montre ce que tu as appris de cette expérience</div></div></div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+      <div class="itv-card"><div class="itv-q">📈 Où te vois-tu dans 3 ans ?</div><div class="itv-hint">Aligne ta réponse sur ton objectif PathMentor : alternance → poste junior → évolution.</div><div class="itv-tips"><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Parle de ta certification Google PM en cours</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Montre une ambition réaliste et progressive</div></div><div class="itv-tip"><div class="itv-tip-dot"></div><div class="itv-tip-txt">Rattache ton projet à long terme au secteur ciblé</div></div></div><div class="itv-btn"><span>✏️ Rédiger ma réponse</span><em>→</em></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S13 OFFRES PREMIUM ══════════════════════════════ -->
+<div class="screen" id="sc13" style="--sc-bg:#0A080F;background:radial-gradient(ellipse at 50% -10%,rgba(212,144,28,0.15) 0%,transparent 50%),#0A080F">
+  <div class="hdr-slim">
+    <button class="back-btn" onclick="go(5)">← Retour</button>
+    <div style="text-align:center;margin-top:20px;margin-bottom:4px">
+      <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,rgba(212,144,28,0.25),rgba(240,174,56,0.08));border:1px solid rgba(232,160,32,0.35);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px">👑</div>
+      <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;letter-spacing:-0.8px;color:var(--tx1);margin-bottom:6px">Passe à Premium</div>
+      <p style="font-size:13px;color:var(--tx2);line-height:1.55;max-width:280px;margin:0 auto">Accède à toutes les fonctionnalités pour construire ta trajectoire complète.</p>
+    </div>
+  </div>
+  <div class="scr-body" style="padding:20px 24px 0;display:flex;flex-direction:column;gap:14px">
+    <!-- Gratuit -->
+    <div class="plan-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div><div class="plan-name">Gratuit</div><div class="plan-price">0€ <span>/ toujours</span></div></div><div style="width:40px;height:40px;border-radius:50%;background:var(--s3);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;font-size:18px">🆓</div></div>
+      <div class="plan-feats"><div class="pf-row on"><div class="pf-ico on">✓</div>Diagnostic IA du profil</div><div class="pf-row on"><div class="pf-ico on">✓</div>Questionnaire de compétences</div><div class="pf-row on"><div class="pf-ico on">✓</div>Recommandation de métiers</div><div class="pf-row on"><div class="pf-ico on">✓</div>Analyse des écarts (aperçu)</div><div class="pf-row on"><div class="pf-ico on">✓</div>1 certification recommandée</div><div class="pf-row off"><div class="pf-ico off">✕</div>Roadmap complète 90 jours</div><div class="pf-row off"><div class="pf-ico off">✕</div>Préparation aux entretiens</div><div class="pf-row off"><div class="pf-ico off">✕</div>Suivi de progression</div><div class="pf-row off"><div class="pf-ico off">✕</div>Coaching IA personnalisé</div></div>
+      <button class="btn btn-secondary" style="margin-top:16px;font-size:14px" onclick="go(5)">Continuer en gratuit</button>
+    </div>
+    <!-- Premium mensuel -->
+    <div class="plan-card feat">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px"><div><div class="plan-name" style="color:var(--a2)">Premium</div><div class="plan-price" style="color:var(--a2)">9,90€ <span>/ mois</span></div><div class="plan-per">Sans engagement · Résiliable à tout moment</div></div><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,rgba(212,144,28,0.25),rgba(240,174,56,0.08));border:1px solid rgba(232,160,32,0.3);display:flex;align-items:center;justify-content:center;font-size:18px">👑</div></div>
+      <div class="plan-feats"><div class="pf-row on"><div class="pf-ico on">✓</div>Tout le plan Gratuit</div><div class="pf-row on"><div class="pf-ico prem">★</div>Roadmap complète 90 jours</div><div class="pf-row on"><div class="pf-ico prem">★</div>Préparation aux entretiens IA</div><div class="pf-row on"><div class="pf-ico prem">★</div>Suivi de progression avancé</div><div class="pf-row on"><div class="pf-ico prem">★</div>Certifications illimitées</div><div class="pf-row on"><div class="pf-ico prem">★</div>Coaching IA personnalisé</div></div>
+      <button class="btn btn-gold" style="margin-top:16px" onclick="activatePremium()">Démarrer — 9,90€ / mois</button>
+    </div>
+    <!-- Annuel -->
+    <div class="plan-card" style="border-color:rgba(158,127,216,0.25)">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px"><div><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><div class="plan-name">Premium Annuel</div><span style="font-size:10px;font-weight:800;color:var(--g);background:rgba(62,201,122,0.12);border:1px solid rgba(62,201,122,0.2);padding:2px 8px;border-radius:20px">-35%</span></div><div class="plan-price">79€ <span>/ an</span></div><div class="plan-per">Soit 6,58€ / mois · Économise 40€</div></div><div style="width:40px;height:40px;border-radius:50%;background:rgba(124,92,191,0.12);border:1px solid rgba(158,127,216,0.2);display:flex;align-items:center;justify-content:center;font-size:18px">🚀</div></div>
+      <div class="plan-feats"><div class="pf-row on"><div class="pf-ico on">✓</div>Toutes les fonctionnalités Premium</div><div class="pf-row on"><div class="pf-ico prem">★</div>Accès 12 mois sans interruption</div><div class="pf-row on"><div class="pf-ico prem">★</div>Nouvelles fonctionnalités incluses</div></div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="activatePremium()">Choisir l'annuel — 79€ / an</button>
+    </div>
+    <div style="padding:14px 0;border-top:1px solid var(--bd);text-align:center"><p style="font-size:12px;color:var(--tx3);line-height:1.6">🔒 Paiement sécurisé · Données protégées RGPD<br>Annulation en un clic depuis ton profil</p></div>
+    <div style="height:16px"></div>
+  </div>
+</div>
+
+</div><!-- /screens -->
+
+<div class="bnav" id="bnav">
+  <button class="bn" id="bn5" onclick="go(5)"><span class="bn-i">🏠</span><span class="bn-l">Accueil</span></button>
+  <button class="bn" id="bn9" onclick="go(9)"><span class="bn-i">✨</span><span class="bn-l">Parcours</span></button>
+  <button class="bn" id="bn10" onclick="go(10)"><span class="bn-i">🗺️</span><span class="bn-l">Roadmap</span></button>
+  <button class="bn" id="bn12" onclick="go(12)"><span class="bn-i">🎤</span><span class="bn-l">Entretien</span></button>
+  <button class="bn" id="bn11" onclick="go(11)"><span class="bn-i">👤</span><span class="bn-l">Profil</span></button>
+</div>
+
+</div></div>
+
+<script>
+/* ── STATE ── */
+let cur = 1;
+let mode = 'signup'; // login | signup
+let isPrem = false;
+const APP = [5,6,7,8,9,10,11,12,13];
+const NAV = {5:'bn5',9:'bn9',10:'bn10',12:'bn12',11:'bn11'};
+
+/* ── NAVIGATION ── */
+function go(n, isLogin) {
+  if (n === cur) return;
+  if (n === 2) {
+    switchTab(isLogin ? 'login' : 'signup');
+  }
+  const prev = document.getElementById('sc' + cur);
+  const next = document.getElementById('sc' + n);
+  if (!prev || !next) return;
+  prev.classList.add('exit');
+  prev.classList.remove('active');
+  setTimeout(() => prev.classList.remove('exit'), 430);
+  next.classList.add('active');
+  // Reset scroll
+  ['scr-body','form-login','form-signup'].forEach(cls => {
+    const el = next.querySelector('.' + cls) || next.querySelector('#' + cls) || next.querySelector('[class*="scr-body"]');
+    if (el) el.scrollTop = 0;
+  });
+  cur = n;
+  // Bottom nav
+  const nav = document.getElementById('bnav');
+  const show = APP.includes(n);
+  if (show) {
+    nav.classList.add('show');
+    Object.values(NAV).forEach(id => { const b = document.getElementById(id); if (b) b.classList.remove('on'); });
+    const bk = NAV[n] || NAV[5];
+    const b = document.getElementById(bk);
+    if (b) b.classList.add('on');
+  } else {
+    nav.classList.remove('show');
+  }
+  // Per-screen triggers
+  if (n === 9) setTimeout(() => {
+    const r = document.getElementById('ring-c');
+    if (r) r.style.strokeDashoffset = 207.3 * (1 - 0.89);
+  }, 120);
+  if (n === 8) setTimeout(() => {
+    document.querySelectorAll('.gap-fill').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  }, 280);
+  if (n === 11) setTimeout(() => {
+    document.querySelectorAll('.pf-sf').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  }, 200);
+}
+
+/* ── AUTH TABS ── */
+function switchTab(m) {
+  mode = m;
+  const tl = document.getElementById('tab-login');
+  const ts = document.getElementById('tab-signup');
+  const fl = document.getElementById('form-login');
+  const fs = document.getElementById('form-signup');
+  const btn = document.getElementById('auth-btn');
+  if (m === 'login') {
+    tl.style.borderBottomColor = 'var(--p2)'; tl.style.color = 'var(--p2)';
+    ts.style.borderBottomColor = 'transparent'; ts.style.color = 'var(--tx3)';
+    fl.style.display = 'block'; fs.style.display = 'none';
+    btn.textContent = 'Se connecter →';
+  } else {
+    ts.style.borderBottomColor = 'var(--p2)'; ts.style.color = 'var(--p2)';
+    tl.style.borderBottomColor = 'transparent'; tl.style.color = 'var(--tx3)';
+    fl.style.display = 'none'; fs.style.display = 'block';
+    btn.textContent = 'Créer mon compte →';
+  }
+}
+
+/* ── AUTH SUBMIT ── */
+function doAuth() {
+  if (mode === 'login') {
+    go(5);
+  } else {
+    go(3); // Onboarding profil
+  }
+}
+
+/* ── SOCIAL LOGIN ── */
+function socialLogin(provider, m) {
+  const cfg = {
+    google: { bg:'#fff', color:'#1a1a1a', label:'Google' },
+    apple:  { bg:'#1A1A1A', color:'#fff', label:'Apple' },
+    linkedin:{ bg:'#0A66C2', color:'#fff', label:'LinkedIn' }
+  };
+  const c = cfg[provider];
+  const toast = document.createElement('div');
+  toast.style.cssText = `position:absolute;bottom:90px;left:50%;transform:translateX(-50%);
+    background:${c.bg};color:${c.color};font-family:'Plus Jakarta Sans',sans-serif;
+    font-size:13.5px;font-weight:700;padding:13px 22px;border-radius:14px;
+    display:flex;align-items:center;gap:10px;z-index:9999;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5);white-space:nowrap;
+    animation:fadeUp 0.3s ease both`;
+  toast.innerHTML = `<span style="font-size:15px">${provider==='google'?'🔵':provider==='apple'?'🍎':'💼'}</span> Connexion avec ${c.label}…`;
+  document.querySelector('.glass').appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => {
+      toast.remove();
+      mode = m;
+      doAuth();
+    }, 300);
+  }, 1300);
+}
+
+/* ── PREMIUM ── */
+function activatePremium() {
+  isPrem = true;
+  // Unlock roadmap
+  const rf = document.getElementById('rm-free'); const rp = document.getElementById('rm-prem');
+  if (rf) rf.style.display = 'none'; if (rp) rp.style.display = 'flex';
+  // Unlock interview
+  const itf = document.getElementById('itv-free'); const itp = document.getElementById('itv-prem');
+  if (itf) itf.style.display = 'none'; if (itp) itp.style.display = 'flex';
+  // Update dashboard badges
+  const dr = document.getElementById('dash-rm'); const di = document.getElementById('dash-itv');
+  if (dr) dr.querySelector('.dash-tit').innerHTML = 'Ma Roadmap <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;background:rgba(62,201,122,0.12);border:1px solid rgba(62,201,122,0.3);font-size:10px;font-weight:700;color:#3EC97A">✓ Premium</span>';
+  if (di) di.querySelector('.dash-tit').innerHTML = 'Préparer mon entretien <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;background:rgba(62,201,122,0.12);border:1px solid rgba(62,201,122,0.3);font-size:10px;font-weight:700;color:#3EC97A">✓ Premium</span>';
+  // Toast
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#1A1530,#130E22);border:1px solid rgba(62,201,122,0.4);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:10px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.6);white-space:nowrap;animation:fadeUp 0.35s ease both';
+  toast.innerHTML = '<span style="font-size:20px">✅</span><div><div style="font-size:13px;font-weight:700;color:#4ADE80;font-family:Plus Jakarta Sans,sans-serif">Premium activé !</div><div style="font-size:11px;color:#8890AA;font-family:Plus Jakarta Sans,sans-serif">Toutes les fonctionnalités sont débloquées</div></div>';
+  document.querySelector('.glass').appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.4s'; setTimeout(()=>toast.remove(),400); }, 2200);
+  go(10);
+}
+
+/* ── CHOICE PICKER ── */
+function pick(el, cid) {
+  document.getElementById(cid).querySelectorAll('.choice').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* ── SLIDERS ── */
+const skills = [
+  {n:"Gestion de projet",v:3},{n:"Créativité & Design",v:4},{n:"Communication",v:4},
+  {n:"Analyse de données",v:2},{n:"Marketing digital",v:3},{n:"Outils no-code / web",v:2}
+];
+const lvlN = ["Débutant","Basique","Intermédiaire","Avancé","Expert"];
+function buildSliders(cid) {
+  const c = document.getElementById(cid);
+  if (!c) return;
+  skills.forEach((sk, i) => {
+    const p = (sk.v-1)/4*100;
+    const uid = cid + i;
+    c.innerHTML += `<div class="lvl-item"><div class="lvl-head"><span class="lvl-name">${sk.n}</span><span class="lvl-badge" id="lb${uid}">${lvlN[sk.v-1]}</span></div><div class="lvl-track" onclick="setLvl(event,this,'${uid}')"><div class="lvl-fill" id="lf${uid}" style="width:${p}%"></div><div class="lvl-thumb" id="lt${uid}" style="left:${p}%"></div></div><div class="lvl-lbls"><span>Débutant</span><span>Intermédiaire</span><span>Expert</span></div></div>`;
+  });
+}
+function setLvl(e, track, uid) {
+  const r = track.getBoundingClientRect();
+  const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const lv = Math.round(p*4)+1;
+  const pct = (lv-1)/4*100;
+  document.getElementById('lf'+uid).style.width = pct+'%';
+  document.getElementById('lt'+uid).style.left = pct+'%';
+  document.getElementById('lb'+uid).textContent = lvlN[lv-1];
+}
+buildSliders('lvl-container');
+buildSliders('diag-sliders');
+
+/* ── GAP CARDS ── */
+const gaps = [
+  {n:"Gestion de projet",cur:60,req:85,cls:'d-bad',dt:'+25 pts à combler'},
+  {n:"Créativité & Design",cur:92,req:80,cls:'d-ok',dt:'✓ Au-dessus du requis'},
+  {n:"Communication",cur:80,req:75,cls:'d-ok',dt:'✓ Niveau atteint'},
+  {n:"Analyse de données",cur:40,req:65,cls:'d-warn',dt:'+25 pts à travailler'},
+  {n:"Marketing digital",cur:60,req:70,cls:'d-warn',dt:'+10 pts à gagner'},
+  {n:"Outils no-code / web",cur:55,req:80,cls:'d-bad',dt:'+25 pts à combler'},
+];
+const gc = document.getElementById('gap-cards');
+if (gc) gaps.forEach(g => {
+  gc.innerHTML += `<div class="gap-card"><div class="gap-head"><span class="gap-name">${g.n}</span><span class="gap-delta ${g.cls}">${g.dt}</span></div><div class="gap-row"><span class="gap-lbl">Ton niveau</span><div class="gap-track"><div class="gap-fill fill-p" style="width:0%" data-w="${g.cur}"></div></div><span class="gap-pct" style="color:var(--p2)">${g.cur}%</span></div><div class="gap-row"><span class="gap-lbl">Requis</span><div class="gap-track"><div class="gap-fill fill-t" style="width:0%" data-w="${g.req}"></div></div><span class="gap-pct" style="color:var(--t)">${g.req}%</span></div><div class="gap-legend"><div class="gl-i"><div class="gl-dot" style="background:var(--pG)"></div>Ton niveau</div><div class="gl-i"><div class="gl-dot" style="background:var(--tG)"></div>Requis</div></div></div>`;
+});
+
+/* ── PROFILE SKILLS ── */
+const pfData = [
+  {n:"Créativité",w:92,g:"var(--pG)"},{n:"Organisation",w:85,g:"var(--pG)"},
+  {n:"Communication",w:80,g:"var(--tG)"},{n:"Tech / Data",w:62,g:"linear-gradient(90deg,#C07820,#F0AE38)"},
+  {n:"Leadership",w:74,g:"var(--pG)"}
+];
+const pfs = document.getElementById('pf-skills');
+if (pfs) pfData.forEach(s => {
+  pfs.innerHTML += `<div class="pf-skill"><span class="pf-sn">${s.n}</span><div class="pf-st"><div class="pf-sf" data-w="${s.w}" style="background:${s.g}"></div></div><span class="pf-sp">${s.w}%</span></div>`;
+});
+
+/* ── HELPERS ── */
+function togglePwd(id, ico) {
+  const f = document.getElementById(id);
+  const s = f.type === 'password';
+  f.type = s ? 'text' : 'password';
+  ico.textContent = s ? '🙈' : '👁';
+}
+function toggleChk(row) {
+  row.querySelector('.chk').classList.toggle('on');
+}
+</script>
+</body>
+</html>
